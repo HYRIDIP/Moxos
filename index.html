@@ -23,7 +23,6 @@
             width: 100%;
             height: 100%;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-            /* Защита от overscroll на iOS */
             position: fixed;
             overflow: hidden;
         }
@@ -36,33 +35,31 @@
             height: 100%;
             background: url('https://i.postimg.cc/j2dMc6T5/29e8c3b2-6d27-4c64-b095-68db45df937a.png') no-repeat center center;
             background-size: cover;
-            z-index: 1;
+            z-index: 1; /* Фон в самом низу */
         }
 
-        /* Контейнер для основного контента */
+        /* Контейнер для основного контента - теперь он только для структуры */
         .content {
             position: relative;
-            z-index: 3;
+            z-index: 2;
             height: 100%;
             width: 100%;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            padding: 34px;
-            padding-bottom: calc(34px + env(safe-area-inset-bottom));
         }
 
         /* CSS переменные для управления позицией и обводкой */
         :root {
-            --input-border: none;
-            --input-position-top: -153px;   /* Двигаем ВНИЗ: увеличиваем значение */
-            --input-position-left: 15px;  /* Двигаем ВПРАВО: увеличиваем значение */
+            --input-border: 1px solid rgba(255, 255, 255, 0.5);
+            --input-position-top: 60px;
+            --input-position-left: 35px;
             --input-width: 250px;
             --input-height: 50px;
         }
 
-        /* Абсолютно позиционированное поле ввода */
+        /* Абсолютно позиционированное поле ввода - ВЫШЕ фона */
         .phone-input-container {
             position: absolute;
             top: 50%;
@@ -72,7 +69,7 @@
             height: var(--input-height);
             margin-top: var(--input-position-top);
             margin-left: var(--input-position-left);
-            z-index: 4;
+            z-index: 4; /* Высокий z-index для кликабельности */
         }
 
         .phone-input {
@@ -88,6 +85,7 @@
             outline: none;
             box-shadow: none;
             transition: border-color 0.3s ease;
+            z-index: 5;
         }
 
         .phone-input:focus {
@@ -100,24 +98,23 @@
 
         /* CSS переменные для позиции кнопки */
         :root {
-            --button-position-bottom: 120px; /* Двигаем ВВЕРХ: уменьшаем значение */
-            --button-position-left: 50%;     /* По центру */
+            --button-position-bottom: 120px;
             --button-width: 310px;
             --button-height: 50px;
         }
 
-        /* Кнопка, которая точно ложится на кнопку в фоне */
+        /* Кнопка - ВЫШЕ фона */
         .continue-button {
             position: absolute;
             bottom: var(--button-position-bottom);
-            left: var(--button-position-left);
+            left: 50%;
             transform: translateX(-50%);
             width: var(--button-width);
             height: var(--button-height);
             background: transparent;
             border: none;
             cursor: not-allowed;
-            z-index: 5;
+            z-index: 4; /* Высокий z-index для кликабельности */
             opacity: 0.5;
         }
 
@@ -130,7 +127,7 @@
             display: none;
         }
 
-        /* Стили для модального окна с изображения */
+        /* Стили для модального окна с изображением - САМЫЙ ВЫСОКИЙ z-index */
         .image-modal {
             position: absolute;
             top: 0;
@@ -141,7 +138,7 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            z-index: 10;
+            z-index: 10; /* Самый высокий - поверх всего */
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.5s ease;
@@ -168,20 +165,20 @@
     </style>
 </head>
 <body>
-    <!-- Фон -->
+    <!-- Фон - САМЫЙ НИЗКИЙ слой -->
     <div class="background-container"></div>
 
-    <!-- Поле ввода поверх +7 на фоне -->
+    <!-- Поле ввода - ВТОРОЙ слой (выше фона) -->
     <div class="phone-input-container">
-        <input type="tel" class="phone-input" id="phoneInput" placeholder="(123) 456-78-90" inputmode="numeric" pattern="[0-9]*">
+        <input type="tel" class="phone-input" id="phoneInput" placeholder="Номер телефона" inputmode="numeric" pattern="[0-9]*">
     </div>
     
-    <!-- Невидимая кнопка поверх кнопки "Продолжить" на фоне -->
+    <!-- Кнопка - ВТОРОЙ слой (выше фона) -->
     <button class="continue-button" id="continueButton" disabled>
         <span class="button-text">Продолжить</span>
     </button>
 
-    <!-- Модальное окно для изображения -->
+    <!-- Модальное окно - САМЫЙ ВЫСОКИЙ слой (появится поверх всего) -->
     <div class="image-modal" id="imageModal">
         <img src="https://i.postimg.cc/G2tgRJBy/04bec29f-8b01-488d-a068-a2da242217bb.png" class="modal-image" alt="Image">
     </div>
@@ -192,12 +189,18 @@
         const continueButton = document.getElementById('continueButton');
         const imageModal = document.getElementById('imageModal');
 
+        // Фокус на поле ввода при загрузке (опционально)
+        window.addEventListener('load', () => {
+            phoneInput.focus();
+        });
+
         // Маска для ввода телефона
         phoneInput.addEventListener('input', function(e) {
             let input = e.target.value.replace(/\D/g, '');
             e.target.value = input;
 
-            if (input.length >= 10) {
+            // Активируем кнопку при 11 цифрах (номер с +7)
+            if (input.length === 11) {
                 continueButton.classList.add('active');
                 continueButton.disabled = false;
             } else {
@@ -213,20 +216,27 @@
             }
         });
 
+        // Обработчик нажатия Enter в поле ввода
+        phoneInput.addEventListener('keypress', function(e) {
+            if (e.key === 'Enter' && !continueButton.disabled) {
+                showImage();
+            }
+        });
+
         // Функция показа изображения с анимацией
         function showImage() {
             imageModal.classList.add('visible');
             setTimeout(() => {
                 imageModal.classList.remove('visible');
+                // Очищаем поле ввода после показа изображения
+                phoneInput.value = '';
+                continueButton.classList.remove('active');
+                continueButton.disabled = true;
+                phoneInput.focus();
             }, 3000);
         }
 
-        // Предотвращаем масштабирование на поле ввода
-        phoneInput.addEventListener('touchstart', function(e) {
-            e.preventDefault();
-        }, { passive: false });
-
-        // Регистрация Service Worker
+        // Регистрация Service Worker (для PWA функциональности)
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/sw.js')
